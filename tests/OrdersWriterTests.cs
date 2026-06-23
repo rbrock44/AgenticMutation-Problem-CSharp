@@ -100,4 +100,121 @@ public class OrdersWriterTests
 
         Assert.False(product.TryGetProperty("size", out _));
     }
+
+    [Fact]
+    public void PinkProductHasPinkColor()
+    {
+        var orders = new Orders();
+        var order = new Order("800");
+        order.AddProduct(ToyConvertible);
+        orders.AddOrder(order);
+
+        var writer = new OrdersWriter(orders);
+        var result = JsonDocument.Parse(writer.GetContents());
+        var product = result.RootElement.GetProperty("orders")[0].GetProperty("products")[0];
+
+        Assert.Equal("pink", product.GetProperty("color").GetString());
+    }
+
+    [Fact]
+    public void WhiteProductHasWhiteColor()
+    {
+        var orders = new Orders();
+        var order = new Order("801");
+        var whiteProduct = new Product("w001", "White Widget", Color.White, 5.0m, ProductSize.Large);
+        order.AddProduct(whiteProduct);
+        orders.AddOrder(order);
+
+        var writer = new OrdersWriter(orders);
+        var result = JsonDocument.Parse(writer.GetContents());
+        var product = result.RootElement.GetProperty("orders")[0].GetProperty("products")[0];
+
+        Assert.Equal("white", product.GetProperty("color").GetString());
+        Assert.Equal("large", product.GetProperty("size").GetString());
+    }
+
+    [Fact]
+    public void YellowProductHasYellowColor()
+    {
+        var orders = new Orders();
+        var order = new Order("802");
+        var yellowProduct = new Product("y001", "Yellow Yo-Yo", Color.Yellow, 3.5m, ProductSize.Small);
+        order.AddProduct(yellowProduct);
+        orders.AddOrder(order);
+
+        var writer = new OrdersWriter(orders);
+        var result = JsonDocument.Parse(writer.GetContents());
+        var product = result.RootElement.GetProperty("orders")[0].GetProperty("products")[0];
+
+        Assert.Equal("yellow", product.GetProperty("color").GetString());
+        Assert.Equal("small", product.GetProperty("size").GetString());
+    }
+
+    [Fact]
+    public void TwoOrdersAreSeparatedByComma()
+    {
+        var orders = new Orders();
+        orders.AddOrder(new Order("100"));
+        orders.AddOrder(new Order("200"));
+
+        var writer = new OrdersWriter(orders);
+        var result = JsonDocument.Parse(writer.GetContents());
+        var orderArray = result.RootElement.GetProperty("orders");
+
+        Assert.Equal(2, orderArray.GetArrayLength());
+        Assert.Equal("100", orderArray[0].GetProperty("id").GetString());
+        Assert.Equal("200", orderArray[1].GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public void TwoProductsInOneOrderBothAppear()
+    {
+        var orders = new Orders();
+        var order = new Order("300");
+        order.AddProduct(FireTruck);
+        order.AddProduct(ToyConvertible);
+        orders.AddOrder(order);
+
+        var writer = new OrdersWriter(orders);
+        var result = JsonDocument.Parse(writer.GetContents());
+        var products = result.RootElement.GetProperty("orders")[0].GetProperty("products");
+
+        Assert.Equal(2, products.GetArrayLength());
+        Assert.Equal("f1234", products[0].GetProperty("id").GetString());
+        Assert.Equal("p1112", products[1].GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public void ZeroDiscountProductHasNoDiscountField()
+    {
+        var orders = new Orders();
+        var order = new Order("400");
+        var zeroDiscountProduct = new Product("z001", "Gadget", Color.Red, 15.0m, ProductSize.Small, 0m);
+        order.AddProduct(zeroDiscountProduct);
+        orders.AddOrder(order);
+
+        var writer = new OrdersWriter(orders);
+        var result = JsonDocument.Parse(writer.GetContents());
+        var product = result.RootElement.GetProperty("orders")[0].GetProperty("products")[0];
+
+        Assert.False(product.TryGetProperty("discount", out _));
+        Assert.Equal(15.0m, product.GetProperty("price").GetProperty("amount").GetDecimal());
+    }
+
+    [Fact]
+    public void FullDiscountProductHasZeroPrice()
+    {
+        var orders = new Orders();
+        var order = new Order("900");
+        var freeProduct = new Product("f001", "Freebie", Color.Red, 20.0m, ProductSize.Medium, 1.0m);
+        order.AddProduct(freeProduct);
+        orders.AddOrder(order);
+
+        var writer = new OrdersWriter(orders);
+        var result = JsonDocument.Parse(writer.GetContents());
+        var product = result.RootElement.GetProperty("orders")[0].GetProperty("products")[0];
+
+        Assert.Equal(0m, product.GetProperty("price").GetProperty("amount").GetDecimal());
+        Assert.Equal("100%", product.GetProperty("discount").GetString());
+    }
 }
